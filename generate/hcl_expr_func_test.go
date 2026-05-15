@@ -4,6 +4,7 @@
 package generate_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/terramate-io/terramate/errors"
@@ -20,7 +21,7 @@ func TestHCLExpressionFunc(t *testing.T) {
 	// In the future tests could be moved here.
 	testCodeGeneration(t, []testcase{
 		{
-			name: "not available on generate_hcl lets block",
+			name: "available on generate_hcl lets block",
 			layout: []string{
 				"s:stack",
 			},
@@ -31,7 +32,7 @@ func TestHCLExpressionFunc(t *testing.T) {
 						GenerateHCL(
 							Labels("test.hcl"),
 							Lets(
-								Expr("expr", `tm_hcl_expression("test")`),
+								Expr("expr", `tm_hcl_expression("local.common_tags")`),
 							),
 							Content(
 								Expr("value", `let.expr`),
@@ -41,12 +42,20 @@ func TestHCLExpressionFunc(t *testing.T) {
 				},
 			},
 			wantReport: report.Report{
-				Failures: []report.FailureResult{
+				Successes: []report.Result{
 					{
-						Result: report.Result{
-							Dir: project.NewPath("/stack"),
-						},
-						Error: errors.E(eval.ErrEval),
+						Dir:     project.NewPath("/stack"),
+						Created: []string{"test.hcl"},
+					},
+				},
+			},
+			want: []generatedFile{
+				{
+					dir: "/stack",
+					files: map[string]fmt.Stringer{
+						"test.hcl": Doc(
+							Expr("value", "local.common_tags"),
+						),
 					},
 				},
 			},

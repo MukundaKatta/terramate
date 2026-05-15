@@ -277,7 +277,15 @@ func EvalBlocks(
 			config.BundlesFunc(reg, env),
 		)
 
+		hclExpressionFuncName := stdlib.Name("hcl_expression")
+		prevHCLExpressionFunc, hadHCLExpressionFunc := evalctx.Unwrap().Functions[hclExpressionFuncName]
+		evalctx.SetFunction(hclExpressionFuncName, stdlib.HCLExpressionFunc())
 		err := lets.Load(hclBlock.Lets, evalctx)
+		if hadHCLExpressionFunc {
+			evalctx.SetFunction(hclExpressionFuncName, prevHCLExpressionFunc)
+		} else {
+			delete(evalctx.Unwrap().Functions, hclExpressionFuncName)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -368,7 +376,7 @@ func EvalBlocks(
 			continue
 		}
 
-		evalctx.SetFunction(stdlib.Name("hcl_expression"), stdlib.HCLExpressionFunc())
+		evalctx.SetFunction(hclExpressionFuncName, stdlib.HCLExpressionFunc())
 
 		gen := hclwrite.NewEmptyFile()
 		blockBody, ok := hclBlock.Content.Body.(*hclsyntax.Body)
